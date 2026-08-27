@@ -28,7 +28,7 @@ Prerequisites:
 
 Output:
     qa_index.faiss   - FAISS inner-product index
-    qa_data.pkl      - Pickled questions and answers list
+    qa_data.json     - JSON questions and answers list
 """
 
 import json
@@ -39,7 +39,6 @@ import argparse
 
 import numpy as np
 import faiss
-import pickle
 import requests
 
 logging.basicConfig(
@@ -52,7 +51,7 @@ logger = logging.getLogger("build-index")
 # ── Config ──
 EMBED_BATCH_URL = "http://localhost:8100/embed_batch"
 INDEX_FILE = "qa_index.faiss"
-DATA_FILE = "qa_data.pkl"
+DATA_FILE = "qa_data.json"
 BATCH_SIZE = 64
 
 
@@ -137,8 +136,13 @@ def build_and_save(embeddings: np.ndarray, questions: list[str], answers: list[s
     logger.info("FAISS index built: %d vectors, dim=%d", index.ntotal, dimension)
 
     faiss.write_index(index, INDEX_FILE)
-    with open(DATA_FILE, "wb") as f:
-        pickle.dump({"questions": questions, "answers": answers}, f)
+    with open(DATA_FILE, "w", encoding="utf-8") as f:
+        json.dump(
+            {"questions": questions, "answers": answers},
+            f,
+            ensure_ascii=False,
+            indent=2,
+        )
 
     logger.info("Saved %s and %s", INDEX_FILE, DATA_FILE)
 

@@ -17,7 +17,7 @@ A lightweight retrieval-augmented generation (RAG) pipeline for question answeri
     +----------v----------+     +------------v-----------+
     |  embedding_server.py |     |     FAISS Index        |
     |  (e5-small-v2 model) |     |  qa_index.faiss        |
-    |  localhost:8100      |     |  qa_data.pkl           |
+    |  localhost:8100      |     |  qa_data.json           |
     +----------+-----------+     +------------+-----------+
                |                              |
                +---------- search.py ---------+
@@ -155,7 +155,7 @@ Output:
 2026-04-09 10:01:00 [INFO] build-index - Total: 5 pairs from 1 files
 2026-04-09 10:01:00 [INFO] build-index - Embedding 5 questions via http://localhost:8100/embed_batch
 2026-04-09 10:01:01 [INFO] build-index - FAISS index built: 5 vectors, dim=384
-2026-04-09 10:01:01 [INFO] build-index - Saved qa_index.faiss and qa_data.pkl
+2026-04-09 10:01:01 [INFO] build-index - Saved qa_index.faiss and qa_data.json
 ```
 
 ### Step 3: Search
@@ -210,15 +210,15 @@ The core search logic is straightforward to embed in any Python application:
 
 ```python
 import faiss
-import pickle
+import json
 import numpy as np
 import base64
 import requests
 
 # Load once at startup
 index = faiss.read_index("qa_index.faiss")
-with open("qa_data.pkl", "rb") as f:
-    data = pickle.load(f)
+with open("qa_data.json", encoding="utf-8") as f:
+    data = json.load(f)
 
 # Search function
 def search_qa(query: str, top_k: int = 3) -> list[dict]:

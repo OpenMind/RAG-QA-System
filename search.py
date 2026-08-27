@@ -12,8 +12,8 @@ Prerequisites:
 
 import argparse
 import base64
+import json
 import logging
-import pickle
 import time
 
 import faiss
@@ -29,16 +29,30 @@ logger = logging.getLogger("search")
 
 EMBED_URL = "http://localhost:8100/embed"
 INDEX_FILE = "qa_index.faiss"
-DATA_FILE = "qa_data.pkl"
+DATA_FILE = "qa_data.json"
 
 
 def load_index():
     """Load FAISS index and QA data from disk."""
     index = faiss.read_index(INDEX_FILE)
-    with open(DATA_FILE, "rb") as f:
-        data = pickle.load(f)
+    with open(DATA_FILE, encoding="utf-8") as f:
+        data = json.load(f)
+
+    if not isinstance(data, dict):
+        raise ValueError(f"{DATA_FILE} must contain a JSON object")
+
+    questions = data.get("questions")
+    answers = data.get("answers")
+    if not isinstance(questions, list) or not isinstance(answers, list):
+        raise ValueError(f"{DATA_FILE} must contain questions and answers lists")
+    if len(questions) != len(answers) or len(questions) != index.ntotal:
+        raise ValueError(
+            f"{DATA_FILE} metadata length does not match the FAISS index "
+            f"({len(questions)} questions, {len(answers)} answers, {index.ntotal} vectors)"
+        )
+
     logger.info("Loaded index with %d vectors", index.ntotal)
-    return index, data["questions"], data["answers"]
+    return index, questions, answers
 
 
 def embed_query(query: str) -> np.ndarray:
